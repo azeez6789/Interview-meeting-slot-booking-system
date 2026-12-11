@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   CalendarCheck,
@@ -7,15 +8,18 @@ import {
   ChevronRight,
   ClipboardList,
   Clock3,
+  Globe2,
   Info,
   Plus,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Settings2,
   Users,
 } from "lucide-react";
 
 import Navbar from "../components/Navbar.jsx";
+import Sidebar from "../components/Sidebar.jsx";
 import DateSelector from "../components/DateSelector.jsx";
 import DailySchedule from "../components/DailySchedule.jsx";
 import BookingForm from "../components/BookingForm.jsx";
@@ -47,6 +51,10 @@ const schedulingSteps = [
 ];
 
 export default function Dashboard() {
+  const [searchParams] = useSearchParams();
+  const requestedView = searchParams.get("view") || "overview";
+  const allowedViews = ["overview", "book", "interviews", "meetings", "calendar", "workspace", "settings"];
+  const activeView = allowedViews.includes(requestedView) ? requestedView : "overview";
   const [accountName] = useState(() => sessionStorage.getItem("recruiterAccountName") || "");
   const [accountEmail] = useState(() => sessionStorage.getItem("recruiterAccountEmail") || "");
   const [selectedDate, setSelectedDate] = useState(todayInColombo);
@@ -117,12 +125,40 @@ export default function Dashboard() {
   const interviewCount = bookings.filter((booking) => booking.type === "INTERVIEW").length;
   const meetingCount = bookings.filter((booking) => booking.type === "MEETING").length;
   const isToday = selectedDate === todayInColombo;
+  const showOverview = activeView === "overview" || activeView === "book";
+  const visibleBookings = activeView === "interviews"
+    ? bookings.filter((booking) => booking.type === "INTERVIEW")
+    : activeView === "meetings"
+      ? bookings.filter((booking) => booking.type === "MEETING")
+      : bookings;
+  const scheduleTitle = {
+    interviews: "Interviews",
+    meetings: "Meetings",
+    calendar: "Calendar",
+  }[activeView] || "Daily schedule";
+  const emptySchedule = activeView === "interviews"
+    ? { title: "No interviews scheduled", message: "There are no interviews booked for this date." }
+    : activeView === "meetings"
+      ? { title: "No meetings scheduled", message: "There are no meetings booked for this date." }
+      : {};
+
+  useEffect(() => {
+    setFormOpen(activeView === "book");
+  }, [activeView]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Navbar today={todayDisplay} accountName={accountName} accountEmail={accountEmail} />
+    <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
+      <Sidebar
+        activeView={activeView}
+        accountName={accountName}
+        accountEmail={accountEmail}
+        onBookSlot={() => setFormOpen(true)}
+      />
+      <div className="min-w-0 flex-1">
+        <Navbar today={todayDisplay} accountName={accountName} accountEmail={accountEmail} />
 
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 sm:py-9 lg:px-8">
+        {showOverview && (
         <section className="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-indigo-950 via-indigo-900 to-slate-900 px-6 py-8 text-white shadow-xl shadow-indigo-950/10 sm:px-10 sm:py-10 lg:px-12 lg:py-12">
           <div className="pointer-events-none absolute -right-20 -top-32 -z-10 size-96 rounded-full bg-indigo-400/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-36 left-1/3 -z-10 size-80 rounded-full bg-teal-400/10 blur-3xl" />
@@ -186,7 +222,9 @@ export default function Dashboard() {
             </div>
           </div>
         </section>
+        )}
 
+        {showOverview && (
         <section aria-label="Schedule summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
             {
@@ -232,6 +270,7 @@ export default function Dashboard() {
             </article>
           ))}
         </section>
+        )}
 
         {notice && (
           <div
@@ -247,12 +286,13 @@ export default function Dashboard() {
           </div>
         )}
 
+        {!["workspace", "settings"].includes(activeView) && (
         <section id="daily-schedule" className="grid scroll-mt-24 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
             <div className="flex flex-col gap-5 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-600">Your daily overview</p>
-                <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">Daily schedule</h2>
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-600">{activeView === "overview" ? "Your daily overview" : "Recruiter schedule"}</p>
+                <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">{scheduleTitle}</h2>
                 <p className="mt-1 text-sm text-slate-500">{formatSelectedDate(selectedDate)}</p>
               </div>
               <DateSelector selectedDate={selectedDate} onChange={setSelectedDate} />
@@ -261,7 +301,13 @@ export default function Dashboard() {
             <div className="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
               <div>
                 <h3 className="text-sm font-bold text-slate-800">Appointments</h3>
-                <p className="mt-1 text-xs text-slate-500">A shared view of the day&apos;s interviews and meetings.</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {activeView === "interviews"
+                    ? "Interviews booked for this date."
+                    : activeView === "meetings"
+                      ? "Meetings booked for this date."
+                      : "A shared view of the day's interviews and meetings."}
+                </p>
               </div>
               <button
                 type="button"
@@ -275,7 +321,12 @@ export default function Dashboard() {
             </div>
 
             <div className="p-5 sm:p-7">
-              <DailySchedule bookings={bookings} loading={loading} />
+              <DailySchedule
+                bookings={visibleBookings}
+                loading={loading}
+                emptyTitle={emptySchedule.title}
+                emptyMessage={emptySchedule.message}
+              />
             </div>
             <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-4 text-xs text-slate-500 sm:px-7">
               <ShieldCheck size={15} className="shrink-0 text-teal-600" />
@@ -346,7 +397,71 @@ export default function Dashboard() {
             </section>
           </aside>
         </section>
+        )}
 
+        {activeView === "workspace" && (
+          <section className="space-y-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">Team space</p>
+              <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">Workspace</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+                Recruiters share one schedule so interviews and meetings stay coordinated.
+              </p>
+            </div>
+            <div className="grid gap-5 md:grid-cols-2">
+              <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                <span className="grid size-11 place-items-center rounded-2xl bg-indigo-50 text-indigo-700"><Users size={20} /></span>
+                <h2 className="mt-5 text-lg font-extrabold text-slate-900">Shared recruiter calendar</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-500">Bookings are visible in the same team schedule rather than isolated per account.</p>
+                <p className="mt-4 text-sm font-bold text-indigo-700">{loading ? "Loading…" : `${totalBookings} booking${totalBookings === 1 ? "" : "s"} on ${formatSelectedDate(selectedDate)}`}</p>
+              </article>
+              <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                <span className="grid size-11 place-items-center rounded-2xl bg-teal-50 text-teal-700"><Globe2 size={20} /></span>
+                <h2 className="mt-5 text-lg font-extrabold text-slate-900">Colombo time zone</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-500">Every date and time in this workspace follows Asia/Colombo (GMT +5:30).</p>
+                <Link to="/dashboard?view=calendar" className="mt-4 inline-flex text-sm font-bold text-indigo-700 hover:text-indigo-900">Open the calendar</Link>
+              </article>
+            </div>
+          </section>
+        )}
+
+        {activeView === "settings" && (
+          <section className="space-y-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">Preferences</p>
+              <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">Settings</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Review how your recruiter workspace handles dates and account details.</p>
+            </div>
+            <div className="max-w-3xl divide-y divide-slate-100 rounded-3xl border border-slate-200 bg-white px-6 shadow-sm">
+              <div className="flex items-start gap-4 py-5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700"><Globe2 size={19} /></span>
+                <div className="flex-1">
+                  <h2 className="text-sm font-extrabold text-slate-900">Schedule time zone</h2>
+                  <p className="mt-1 text-sm text-slate-500">Asia/Colombo (GMT +5:30)</p>
+                </div>
+                <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700">Fixed</span>
+              </div>
+              <div className="flex items-start gap-4 py-5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-700"><ShieldCheck size={19} /></span>
+                <div className="flex-1">
+                  <h2 className="text-sm font-extrabold text-slate-900">Booking conflicts</h2>
+                  <p className="mt-1 text-sm text-slate-500">Overlapping bookings are rejected by the server before they are saved.</p>
+                </div>
+                <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700">Protected</span>
+              </div>
+              <div className="flex items-start gap-4 py-5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700"><Settings2 size={19} /></span>
+                <div className="flex-1">
+                  <h2 className="text-sm font-extrabold text-slate-900">Account details</h2>
+                  <p className="mt-1 text-sm text-slate-500">Update your recruiter name and email from your profile.</p>
+                </div>
+                <Link to="/profile" className="text-sm font-bold text-indigo-700 hover:text-indigo-900">Open profile</Link>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {showOverview && (
         <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-200/40 sm:p-8 lg:p-10">
           <div className="max-w-2xl">
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-teal-700">A smoother hiring day</p>
@@ -373,7 +488,9 @@ export default function Dashboard() {
             ))}
           </div>
         </section>
+        )}
 
+        {showOverview && (
         <section className="grid gap-6 lg:grid-cols-[1fr_0.85fr]">
           <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-200/40 sm:p-8">
             <div className="flex items-start gap-4">
@@ -430,6 +547,7 @@ export default function Dashboard() {
             </ul>
           </div>
         </section>
+        )}
 
         <footer className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 py-6 text-center sm:flex-row sm:text-left">
           <p className="text-xs font-medium text-slate-500">Recruiter Booking <span className="mx-1.5 text-slate-300">•</span> A shared space for better conversations.</p>
@@ -446,6 +564,7 @@ export default function Dashboard() {
         onClose={() => setFormOpen(false)}
         onSubmit={submitBooking}
       />
+      </div>
     </div>
   );
 }

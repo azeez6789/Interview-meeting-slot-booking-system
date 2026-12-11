@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import Navbar from "../components/Navbar.jsx";
+import Sidebar from "../components/Sidebar.jsx";
 import { updateAccount } from "../services/authService.js";
 
 export default function Profile() {
@@ -83,8 +84,10 @@ export default function Profile() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Navbar accountName={accountName} accountEmail={accountEmail} />
+    <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
+      <Sidebar activeView="profile" accountName={accountName} accountEmail={accountEmail} />
+      <div className="min-w-0 flex-1">
+        <Navbar accountName={accountName} accountEmail={accountEmail} />
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
         <Link
@@ -300,6 +303,7 @@ export default function Profile() {
           </div>
         </section>
       </main>
+      </div>
     </div>
   );
 }

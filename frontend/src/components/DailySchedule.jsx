@@ -1,7 +1,7 @@
 import BookingCard from "./BookingCard.jsx";
 import EmptyState from "./EmptyState.jsx";
 
-export default function DailySchedule({ bookings, loading }) {
+export default function DailySchedule({ bookings, loading, emptyTitle, emptyMessage }) {
   if (loading) {
     return (
       <div className="grid min-h-72 place-content-center justify-items-center gap-3 text-sm font-medium text-slate-500">
@@ -12,7 +12,7 @@ export default function DailySchedule({ bookings, loading }) {
   }
 
   if (!bookings.length) {
-    return <EmptyState />;
+    return <EmptyState title={emptyTitle} message={emptyMessage} />;
   }
 
   return (

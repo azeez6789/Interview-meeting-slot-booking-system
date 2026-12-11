@@ -10,6 +10,7 @@ A full-stack shared scheduling application for Gamage Recruiters. Recruiters can
 - Required-field and end-time validation
 - Backend overlap protection using a PostgreSQL pessimistic row lock
 - Back-to-back bookings are allowed
+- Sidebar navigation for overview, booking, interview/meeting filters, calendar, workspace, settings, and profile
 - Responsive React interface
 
 ## Technologies
