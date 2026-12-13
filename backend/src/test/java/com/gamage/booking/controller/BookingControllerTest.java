@@ -45,6 +45,19 @@ class BookingControllerTest {
     }
 
     @Test
+    void returnsAllBookingsWhenDateIsOmitted() throws Exception {
+        Booking booking = new Booking("Team Meeting", BookingType.MEETING,
+                LocalDate.of(2026, 12, 9), LocalTime.of(10, 0), LocalTime.of(10, 30));
+        booking.setId(3L);
+        when(bookingService.getBookings(null)).thenReturn(List.of(booking));
+
+        mockMvc.perform(get("/api/bookings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(3))
+                .andExpect(jsonPath("$[0].type").value("MEETING"));
+    }
+
+    @Test
     void createsBookingWithCreatedStatus() throws Exception {
         Booking booking = new Booking("Team Meeting", BookingType.MEETING,
                 LocalDate.of(2026, 12, 9), LocalTime.of(10, 30), LocalTime.of(11, 0));
@@ -65,6 +78,34 @@ class BookingControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(2))
                 .andExpect(jsonPath("$.type").value("MEETING"));
+    }
+
+    @Test
+    void updatesBooking() throws Exception {
+        Booking booking = new Booking("Updated Meeting", BookingType.MEETING,
+                LocalDate.of(2026, 12, 9), LocalTime.of(10, 30), LocalTime.of(11, 0));
+        booking.setId(2L);
+        when(bookingService.updateBooking(any(), any(BookingRequest.class))).thenReturn(booking);
+
+        mockMvc.perform(put("/api/bookings/2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "Updated Meeting",
+                                  "type": "MEETING",
+                                  "bookingDate": "2026-12-09",
+                                  "startTime": "10:30",
+                                  "endTime": "11:00"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Updated Meeting"));
+    }
+
+    @Test
+    void deletesBooking() throws Exception {
+        mockMvc.perform(delete("/api/bookings/2"))
+                .andExpect(status().isNoContent());
     }
 
     @Test

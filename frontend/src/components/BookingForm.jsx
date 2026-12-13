@@ -9,17 +9,23 @@ const initialForm = (date) => ({
   endTime: "",
 });
 
-export default function BookingForm({ selectedDate, open, onClose, onSubmit }) {
+export default function BookingForm({ selectedDate, open, booking, onClose, onSubmit }) {
   const [form, setForm] = useState(initialForm(selectedDate));
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setForm(initialForm(selectedDate));
+      setForm(booking ? {
+        title: booking.title,
+        type: booking.type,
+        bookingDate: booking.bookingDate,
+        startTime: booking.startTime.slice(0, 5),
+        endTime: booking.endTime.slice(0, 5),
+      } : initialForm(selectedDate));
       setError("");
     }
-  }, [open, selectedDate]);
+  }, [open, selectedDate, booking]);
 
   if (!open) return null;
 
@@ -29,6 +35,10 @@ export default function BookingForm({ selectedDate, open, onClose, onSubmit }) {
     event.preventDefault();
     if (!form.title.trim() || !form.type || !form.bookingDate || !form.startTime || !form.endTime) {
       setError("Please fill in all required fields.");
+      return;
+    }
+    if (form.title.trim().length > 255) {
+      setError("Booking title must not exceed 255 characters.");
       return;
     }
     if (form.endTime <= form.startTime) {
@@ -58,7 +68,9 @@ export default function BookingForm({ selectedDate, open, onClose, onSubmit }) {
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600">Schedule a slot</p>
-            <h2 id="booking-form-title" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">Create new booking</h2>
+            <h2 id="booking-form-title" className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">
+              {booking ? "Edit booking" : "Create new booking"}
+            </h2>
           </div>
           <button type="button" className="grid size-10 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-800" onClick={onClose} aria-label="Close"><X size={20} /></button>
         </div>
@@ -66,7 +78,7 @@ export default function BookingForm({ selectedDate, open, onClose, onSubmit }) {
           {error && <div className="rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</div>}
           <label className="grid gap-2 text-sm font-semibold text-slate-700">
             Booking title
-            <input className="h-12 rounded-xl border border-slate-200 px-4 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100" type="text" value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="Technical Interview" />
+            <input className="h-12 rounded-xl border border-slate-200 px-4 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100" type="text" value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="Technical Interview" maxLength={255} required />
           </label>
           <label className="grid gap-2 text-sm font-semibold text-slate-700">
             Booking type
@@ -90,7 +102,7 @@ export default function BookingForm({ selectedDate, open, onClose, onSubmit }) {
             </label>
           </div>
           <button className="mt-1 flex h-12 items-center justify-center rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60" type="submit" disabled={submitting}>
-            {submitting ? "Creating..." : "Create Booking"}
+            {submitting ? (booking ? "Saving..." : "Creating...") : (booking ? "Save Changes" : "Create Booking")}
           </button>
         </form>
       </div>

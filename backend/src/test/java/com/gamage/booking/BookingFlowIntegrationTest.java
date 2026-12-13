@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(
@@ -65,6 +66,26 @@ class BookingFlowIntegrationTest {
                         .content(booking("10:15", "10:45")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("This time slot is already booked."));
+    }
+
+    @Test
+    void updatesBookingWithoutConflictingWithItsOwnSlot() throws Exception {
+        postBooking("10:00", "10:30").andExpect(status().isCreated());
+        Long bookingId = bookingRepository.findAll().get(0).getId();
+
+        mockMvc.perform(put("/api/bookings/{id}", bookingId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "Updated Interview",
+                                  "type": "INTERVIEW",
+                                  "bookingDate": "2026-12-14",
+                                  "startTime": "10:00",
+                                  "endTime": "10:30"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Updated Interview"));
     }
 
     @Test

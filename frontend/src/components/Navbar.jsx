@@ -55,7 +55,7 @@ export default function Navbar({ today, accountName, accountEmail }) {
             <CalendarDays size={21} />
           </span>
           <span>
-            <span className="block text-sm font-extrabold tracking-tight">Recruiter Booking</span>
+            <span className="block text-sm font-extrabold tracking-tight">Smart Scheduling System</span>
             <span className="block text-[11px] font-medium text-slate-500">Shared team calendar</span>
           </span>
         </a>

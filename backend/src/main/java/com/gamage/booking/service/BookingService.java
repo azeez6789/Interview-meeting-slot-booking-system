@@ -3,6 +3,7 @@ package com.gamage.booking.service;
 import com.gamage.booking.dto.BookingRequest;
 import com.gamage.booking.entity.Booking;
 import com.gamage.booking.exception.BookingConflictException;
+import com.gamage.booking.exception.BookingNotFoundException;
 import com.gamage.booking.repository.BookingRepository;
 import com.gamage.booking.repository.ScheduleLockRepository;
 import org.springframework.stereotype.Service;
@@ -24,14 +25,75 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<Booking> getBookings(LocalDate date) {
-        if (date == null) {
-            throw new IllegalArgumentException("Booking date is required.");
-        }
-        return bookingRepository.findByBookingDateOrderByStartTimeAsc(date);
+        return date == null
+                ? bookingRepository.findAllByOrderByBookingDateAscStartTimeAsc()
+                : bookingRepository.findByBookingDateOrderByStartTimeAsc(date);
     }
 
     @Transactional
     public Booking createBooking(BookingRequest request) {
+        validateRequest(request);
+
+        scheduleLockRepository.lockSchedule()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Schedule lock is not initialized."));
+
+        if (bookingRepository.hasOverlap(
+                request.getBookingDate(),
+                request.getStartTime(),
+                request.getEndTime())) {
+            throw new BookingConflictException("This time slot is already booked.");
+        }
+
+        Booking booking = new Booking(
+                request.getTitle().trim(),
+                request.getType(),
+                request.getBookingDate(),
+                request.getStartTime(),
+                request.getEndTime()
+        );
+        return bookingRepository.save(booking);
+    }
+
+    @Transactional
+    public Booking updateBooking(Long bookingId, BookingRequest request) {
+        validateRequest(request);
+
+        scheduleLockRepository.lockSchedule()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Schedule lock is not initialized."));
+
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new BookingNotFoundException(bookingId));
+
+        if (bookingRepository.hasOverlapExcludingBooking(
+                request.getBookingDate(),
+                request.getStartTime(),
+                request.getEndTime(),
+                bookingId)) {
+            throw new BookingConflictException("This time slot is already booked.");
+        }
+
+        booking.setTitle(request.getTitle().trim());
+        booking.setType(request.getType());
+        booking.setBookingDate(request.getBookingDate());
+        booking.setStartTime(request.getStartTime());
+        booking.setEndTime(request.getEndTime());
+        return bookingRepository.save(booking);
+    }
+
+    @Transactional
+    public void deleteBooking(Long bookingId) {
+        scheduleLockRepository.lockSchedule()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Schedule lock is not initialized."));
+
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new BookingNotFoundException(bookingId));
+        bookingRepository.delete(booking);
+    }
+
+    private void validateRequest(BookingRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("Booking details are required.");
         }
@@ -53,25 +115,5 @@ public class BookingService {
         if (!request.getEndTime().isAfter(request.getStartTime())) {
             throw new IllegalArgumentException("End time must be later than start time.");
         }
-
-        scheduleLockRepository.lockSchedule()
-                .orElseThrow(() -> new IllegalStateException(
-                        "Schedule lock is not initialized."));
-
-        if (bookingRepository.hasOverlap(
-                request.getBookingDate(),
-                request.getStartTime(),
-                request.getEndTime())) {
-            throw new BookingConflictException("This time slot is already booked.");
-        }
-
-        Booking booking = new Booking(
-                request.getTitle().trim(),
-                request.getType(),
-                request.getBookingDate(),
-                request.getStartTime(),
-                request.getEndTime()
-        );
-        return bookingRepository.save(booking);
     }
 }

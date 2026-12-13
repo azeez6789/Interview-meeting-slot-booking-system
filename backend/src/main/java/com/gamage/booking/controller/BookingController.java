@@ -22,7 +22,7 @@ public class BookingController {
 
     @GetMapping
     public List<BookingResponse> getBookings(
-            @RequestParam("date")
+            @RequestParam(value = "date", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return bookingService.getBookings(date).stream()
                 .map(BookingResponse::from)
@@ -33,5 +33,18 @@ public class BookingController {
     @ResponseStatus(HttpStatus.CREATED)
     public BookingResponse createBooking(@Valid @RequestBody BookingRequest request) {
         return BookingResponse.from(bookingService.createBooking(request));
+    }
+
+    @PutMapping("/{id}")
+    public BookingResponse updateBooking(
+            @PathVariable Long id,
+            @Valid @RequestBody BookingRequest request) {
+        return BookingResponse.from(bookingService.updateBooking(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteBooking(@PathVariable Long id) {
+        bookingService.deleteBooking(id);
     }
 }

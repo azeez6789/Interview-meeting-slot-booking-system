@@ -149,7 +149,7 @@ export default function Home() {
               </div>
 
               <h2 className="text-4xl font-bold leading-tight tracking-tight text-white md:text-6xl">
-                Manage your time.
+                Smart Scheduling System
                 <span className="block text-indigo-300">
                   Simplify your schedule.
                 </span>
@@ -214,7 +214,7 @@ export default function Home() {
                         Welcome to
                       </p>
                       <h3 className="mt-1 text-2xl font-bold text-slate-900">
-                        SlotBook
+                        Smart Scheduling System
                       </h3>
                     </div>
 
@@ -332,7 +332,7 @@ export default function Home() {
 
             <div>
               <p className="font-semibold uppercase tracking-widest text-indigo-600">
-                About SlotBook
+                About Smart Scheduling System
               </p>
 
               <h2 className="mt-4 text-3xl font-bold leading-tight md:text-4xl">
@@ -340,8 +340,8 @@ export default function Home() {
               </h2>
 
               <p className="mt-6 leading-8 text-slate-500">
-                SlotBook is an Interview and Meeting Slot Booking System
-                designed to help users organize appointments through
+                Smart Scheduling System helps users organize interviews
+                and meetings through
                 one shared schedule. It makes booking easier and helps
                 prevent time conflicts.
               </p>

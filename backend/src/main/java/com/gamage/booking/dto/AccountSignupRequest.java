@@ -2,6 +2,7 @@ package com.gamage.booking.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class AccountSignupRequest {
@@ -15,7 +16,10 @@ public class AccountSignupRequest {
     private String email;
 
     @NotBlank(message = "Password is required.")
-    @Size(min = 6, max = 72, message = "Password must contain 6 to 72 characters.")
+    @Size(min = 9, max = 72, message = "Password must contain 9 to 72 characters.")
+    @Pattern(
+            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).+$",
+            message = "Password must include uppercase and lowercase letters and at least one number.")
     private String password;
 
     public String getFullName() { return fullName; }

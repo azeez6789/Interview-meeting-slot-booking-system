@@ -28,13 +28,13 @@ export default function Footer() {
                 <CalendarDays size={25} />
               </div>
 
-              <span className="text-2xl font-bold text-white">
-                Slot<span className="text-indigo-400">Book</span>
+              <span className="text-lg font-bold text-white">
+                Smart Scheduling System
               </span>
             </Link>
 
             <p className="max-w-xs text-sm leading-7 text-slate-400">
-                SlotBook is a global scheduling platform that simplifies appointment 
+                Organize interviews and meetings with one simple shared schedule.
             </p>
           </div>
 
@@ -119,7 +119,7 @@ export default function Footer() {
         {/* COPYRIGHT */}
         <div className="mt-10 border-t border-slate-400 pt-5 text-center">
           <p className="text-sm text-slate-100">
-            © {currentYear} SlotBook. All rights reserved.
+            © {currentYear} Smart Scheduling System. All rights reserved.
           </p>
 
           <p className="mt-2 text-xs text-slate-100">

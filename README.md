@@ -6,6 +6,7 @@ A full-stack shared scheduling application for Gamage Recruiters. Recruiters can
 
 - Shared daily schedule for all recruiters
 - Interview and meeting booking types
+- Account signup requires a 9-character password with uppercase, lowercase, and numeric characters
 - Asia/Colombo wall-clock dates and times
 - Required-field and end-time validation
 - Backend overlap protection using a PostgreSQL pessimistic row lock
@@ -55,6 +56,8 @@ SPRING_DATASOURCE_PASSWORD=your_password
 ```
 
 You can alternatively configure `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`. The password has no committed default.
+
+See the root [`.env.example`](./.env.example) for the available backend settings and optional frontend API URL. Do not put real passwords in the example file. Export backend variables in your shell or IDE run configuration; for a frontend API override, copy `VITE_API_URL` into `frontend/.env.local` (Vite does not load the repository-root env file).
 
 ## Run the Backend
 

@@ -76,6 +76,50 @@ class BookingServiceTest {
         verify(scheduleLockRepository, never()).lockSchedule();
     }
 
+    @Test
+    void updatesBookingWithoutConflictingWithItself() {
+        Booking existing = new Booking("Old title", BookingType.MEETING,
+                LocalDate.of(2026, 12, 9), LocalTime.of(10, 0), LocalTime.of(10, 30));
+        existing.setId(5L);
+        when(bookingRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(bookingRepository.hasOverlapExcludingBooking(any(), any(), any(), eq(5L)))
+                .thenReturn(false);
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        BookingRequest request = validRequest();
+
+        Booking result = service.updateBooking(5L, request);
+
+        assertEquals("Technical Interview", result.getTitle());
+        assertEquals(BookingType.INTERVIEW, result.getType());
+        assertEquals(request.getBookingDate(), result.getBookingDate());
+        verify(bookingRepository).hasOverlapExcludingBooking(
+                request.getBookingDate(), request.getStartTime(), request.getEndTime(), 5L);
+    }
+
+    @Test
+    void rejectsUpdateWhenItOverlapsAnotherBooking() {
+        Booking existing = new Booking("Existing", BookingType.MEETING,
+                LocalDate.of(2026, 12, 9), LocalTime.of(10, 0), LocalTime.of(10, 30));
+        existing.setId(5L);
+        when(bookingRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(bookingRepository.hasOverlapExcludingBooking(any(), any(), any(), eq(5L)))
+                .thenReturn(true);
+
+        assertThrows(BookingConflictException.class, () -> service.updateBooking(5L, validRequest()));
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void deletesExistingBooking() {
+        Booking existing = new Booking("Existing", BookingType.MEETING,
+                LocalDate.of(2026, 12, 9), LocalTime.of(10, 0), LocalTime.of(10, 30));
+        when(bookingRepository.findById(5L)).thenReturn(Optional.of(existing));
+
+        service.deleteBooking(5L);
+
+        verify(bookingRepository).delete(existing);
+    }
+
     private BookingRequest validRequest() {
         BookingRequest request = new BookingRequest();
         request.setTitle("Technical Interview");

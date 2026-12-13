@@ -1,7 +1,7 @@
-import { BriefcaseBusiness, Users } from "lucide-react";
+import { BriefcaseBusiness, Pencil, Trash2, Users } from "lucide-react";
 import { formatTime } from "../utils/dateUtils.js";
 
-export default function BookingCard({ booking }) {
+export default function BookingCard({ booking, onEdit, onDelete }) {
   const interview = booking.type === "INTERVIEW";
   return (
     <article className="group flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg hover:shadow-slate-200/60 sm:p-5">
@@ -17,6 +17,24 @@ export default function BookingCard({ booking }) {
       <span className={`hidden rounded-full px-3 py-1.5 text-[11px] font-bold sm:inline-flex ${interview ? "bg-indigo-50 text-indigo-700" : "bg-teal-50 text-teal-700"}`}>
         {interview ? "Interview" : "Meeting"}
       </span>
+      <div className="flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={() => onEdit(booking)}
+          aria-label={`Edit ${booking.title}`}
+          className="grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600"
+        >
+          <Pencil size={16} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(booking)}
+          aria-label={`Delete ${booking.title}`}
+          className="grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-rose-600"
+        >
+          <Trash2 size={16} />
+        </button>
+      </div>
     </article>
   );
 }

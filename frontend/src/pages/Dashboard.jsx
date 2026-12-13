@@ -23,7 +23,12 @@ import Sidebar from "../components/Sidebar.jsx";
 import DateSelector from "../components/DateSelector.jsx";
 import DailySchedule from "../components/DailySchedule.jsx";
 import BookingForm from "../components/BookingForm.jsx";
-import { createBooking, getBookings } from "../services/bookingService.js";
+import {
+  createBooking,
+  deleteBooking,
+  getBookings,
+  updateBooking,
+} from "../services/bookingService.js";
 import { formatSelectedDate, todayInColombo } from "../utils/dateUtils.js";
 
 const schedulingSteps = [
@@ -61,14 +66,15 @@ export default function Dashboard() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
+  const [editingBooking, setEditingBooking] = useState(null);
   const [notice, setNotice] = useState("");
   const [noticeType, setNoticeType] = useState("success");
 
-  const loadBookings = async (date = selectedDate) => {
+  const loadBookings = async () => {
     setLoading(true);
 
     try {
-      const data = await getBookings(date);
+      const data = await getBookings();
       setBookings(Array.isArray(data) ? data : []);
       return true;
     } catch (error) {
@@ -84,33 +90,71 @@ export default function Dashboard() {
 
   useEffect(() => {
     setNotice("");
-    loadBookings(selectedDate);
-  }, [selectedDate]);
+    loadBookings();
+  }, []);
 
   const submitBooking = async (booking) => {
     try {
-      await createBooking(booking);
-      const loaded = await loadBookings(selectedDate);
+      if (editingBooking) {
+        await updateBooking(editingBooking.id, booking);
+      } else {
+        await createBooking(booking);
+      }
+      const loaded = await loadBookings();
 
       if (loaded) {
-        setNotice("Booking created successfully!");
+        setNotice(editingBooking ? "Booking updated successfully!" : "Booking created successfully!");
         setNoticeType("success");
       }
     } catch (error) {
-      console.error("Error creating booking:", error);
+      console.error(editingBooking ? "Error updating booking:" : "Error creating booking:", error);
       setNotice(
         error?.response?.data?.message ||
           error?.message ||
-          "Unable to create booking. Please try again.",
+          `Unable to ${editingBooking ? "update" : "create"} booking. Please try again.`,
       );
       setNoticeType("error");
       throw error;
     }
   };
 
+  const handleEditBooking = (booking) => {
+    setEditingBooking(booking);
+    setFormOpen(true);
+  };
+
+  const closeBookingForm = () => {
+    setFormOpen(false);
+    setEditingBooking(null);
+  };
+
+  const handleDeleteBooking = async (booking) => {
+    if (!window.confirm(`Delete "${booking.title}"? This cannot be undone.`)) {
+      return;
+    }
+
+    setNotice("");
+    try {
+      await deleteBooking(booking.id);
+      const loaded = await loadBookings();
+      if (loaded) {
+        setNotice("Booking deleted successfully.");
+        setNoticeType("success");
+      }
+    } catch (error) {
+      console.error("Error deleting booking:", error);
+      setNotice(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Unable to delete booking. Please try again.",
+      );
+      setNoticeType("error");
+    }
+  };
+
   const handleRefresh = () => {
     setNotice("");
-    loadBookings(selectedDate);
+    loadBookings();
   };
 
   const todayDisplay = new Intl.DateTimeFormat("en-US", {
@@ -124,13 +168,14 @@ export default function Dashboard() {
   const totalBookings = bookings.length;
   const interviewCount = bookings.filter((booking) => booking.type === "INTERVIEW").length;
   const meetingCount = bookings.filter((booking) => booking.type === "MEETING").length;
+  const selectedDayBookings = bookings.filter((booking) => booking.bookingDate === selectedDate);
   const isToday = selectedDate === todayInColombo;
   const showOverview = activeView === "overview" || activeView === "book";
   const visibleBookings = activeView === "interviews"
-    ? bookings.filter((booking) => booking.type === "INTERVIEW")
+    ? selectedDayBookings.filter((booking) => booking.type === "INTERVIEW")
     : activeView === "meetings"
-      ? bookings.filter((booking) => booking.type === "MEETING")
-      : bookings;
+      ? selectedDayBookings.filter((booking) => booking.type === "MEETING")
+      : selectedDayBookings;
   const scheduleTitle = {
     interviews: "Interviews",
     meetings: "Meetings",
@@ -143,6 +188,7 @@ export default function Dashboard() {
       : {};
 
   useEffect(() => {
+    setEditingBooking(null);
     setFormOpen(activeView === "book");
   }, [activeView]);
 
@@ -230,21 +276,21 @@ export default function Dashboard() {
             {
               label: "Total bookings",
               value: loading ? "…" : totalBookings,
-              detail: "For the selected date",
+              detail: "Across all dates",
               icon: CalendarDays,
               iconStyle: "bg-indigo-50 text-indigo-700",
             },
             {
               label: "Interviews",
               value: loading ? "…" : interviewCount,
-              detail: "Candidate conversations",
+              detail: "Across all dates",
               icon: Users,
               iconStyle: "bg-violet-50 text-violet-700",
             },
             {
-              label: "Team meetings",
+              label: "Meetings",
               value: loading ? "…" : meetingCount,
-              detail: "Shared discussions",
+              detail: "Across all dates",
               icon: ClipboardList,
               iconStyle: "bg-teal-50 text-teal-700",
             },
@@ -326,6 +372,8 @@ export default function Dashboard() {
                 loading={loading}
                 emptyTitle={emptySchedule.title}
                 emptyMessage={emptySchedule.message}
+                onEdit={handleEditBooking}
+                onDelete={handleDeleteBooking}
               />
             </div>
             <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-4 text-xs text-slate-500 sm:px-7">
@@ -369,7 +417,7 @@ export default function Dashboard() {
                 </div>
                 <div className="flex items-start justify-between gap-4">
                   <dt className="text-xs font-medium text-slate-500">Appointments</dt>
-                  <dd className="text-right text-xs font-bold text-slate-800">{loading ? "Loading…" : totalBookings}</dd>
+                  <dd className="text-right text-xs font-bold text-slate-800">{loading ? "Loading…" : selectedDayBookings.length}</dd>
                 </div>
                 <div className="flex items-start justify-between gap-4">
                   <dt className="text-xs font-medium text-slate-500">Time zone</dt>
@@ -413,7 +461,7 @@ export default function Dashboard() {
                 <span className="grid size-11 place-items-center rounded-2xl bg-indigo-50 text-indigo-700"><Users size={20} /></span>
                 <h2 className="mt-5 text-lg font-extrabold text-slate-900">Shared recruiter calendar</h2>
                 <p className="mt-2 text-sm leading-6 text-slate-500">Bookings are visible in the same team schedule rather than isolated per account.</p>
-                <p className="mt-4 text-sm font-bold text-indigo-700">{loading ? "Loading…" : `${totalBookings} booking${totalBookings === 1 ? "" : "s"} on ${formatSelectedDate(selectedDate)}`}</p>
+                <p className="mt-4 text-sm font-bold text-indigo-700">{loading ? "Loading…" : `${selectedDayBookings.length} booking${selectedDayBookings.length === 1 ? "" : "s"} on ${formatSelectedDate(selectedDate)}`}</p>
               </article>
               <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
                 <span className="grid size-11 place-items-center rounded-2xl bg-teal-50 text-teal-700"><Globe2 size={20} /></span>
@@ -550,7 +598,7 @@ export default function Dashboard() {
         )}
 
         <footer className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 py-6 text-center sm:flex-row sm:text-left">
-          <p className="text-xs font-medium text-slate-500">Recruiter Booking <span className="mx-1.5 text-slate-300">•</span> A shared space for better conversations.</p>
+          <p className="text-xs font-medium text-slate-500">Smart Scheduling System <span className="mx-1.5 text-slate-300">•</span> A shared space for better conversations.</p>
           <a className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 transition hover:text-indigo-900" href="#daily-schedule">
             Back to schedule
             <ArrowRight size={14} />
@@ -561,7 +609,8 @@ export default function Dashboard() {
       <BookingForm
         selectedDate={selectedDate}
         open={formOpen}
-        onClose={() => setFormOpen(false)}
+        booking={editingBooking}
+        onClose={closeBookingForm}
         onSubmit={submitBooking}
       />
       </div>

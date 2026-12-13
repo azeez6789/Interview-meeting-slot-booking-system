@@ -37,7 +37,7 @@ class AccountControllerTest {
                                 {
                                   "fullName": "Azeez",
                                   "email": "azeez@example.com",
-                                  "password": "secure-password"
+                                  "password": "Secure-password1"
                                 }
                                 """))
                 .andExpect(status().isCreated())
@@ -80,5 +80,27 @@ class AccountControllerTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void rejectsSignupPasswordsWithoutTheRequiredLengthAndCharacterMix() throws Exception {
+        for (String password : new String[] {
+                "Short1aB",
+                "alllowercase1",
+                "ALLUPPERCASE1",
+                "NoDigitsHere"
+        }) {
+            mockMvc.perform(post("/api/accounts/signup")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {
+                                      "fullName": "Azeez",
+                                      "email": "azeez@example.com",
+                                      "password": "%s"
+                                    }
+                                    """.formatted(password)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").exists());
+        }
     }
 }

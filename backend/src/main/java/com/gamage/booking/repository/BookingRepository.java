@@ -12,6 +12,8 @@ import java.util.List;
 public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findByBookingDateOrderByStartTimeAsc(LocalDate bookingDate);
 
+    List<Booking> findAllByOrderByBookingDateAscStartTimeAsc();
+
     @Query("""
             SELECT COUNT(b) > 0
             FROM Booking b
@@ -22,4 +24,17 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     boolean hasOverlap(@Param("date") LocalDate date,
                        @Param("start") LocalTime start,
                        @Param("end") LocalTime end);
+
+    @Query("""
+            SELECT COUNT(b) > 0
+            FROM Booking b
+            WHERE b.bookingDate = :date
+              AND b.id <> :bookingId
+              AND :start < b.endTime
+              AND :end > b.startTime
+            """)
+    boolean hasOverlapExcludingBooking(@Param("date") LocalDate date,
+                                       @Param("start") LocalTime start,
+                                       @Param("end") LocalTime end,
+                                       @Param("bookingId") Long bookingId);
 }

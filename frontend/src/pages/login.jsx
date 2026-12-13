@@ -15,6 +15,7 @@ export default function Login() {
   });
 
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (e) => {
@@ -24,21 +25,36 @@ export default function Login() {
       ...previous,
       [name]: value,
     }));
+    setFieldErrors((previous) => ({ ...previous, [name]: "" }));
+    setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (!formData.email || !formData.password) {
-      setError("Please enter your email and password.");
+    const email = formData.email.trim();
+    const nextFieldErrors = {};
+    if (!email) {
+      nextFieldErrors.email = "Email address is required.";
+    } else if (email.length > 254) {
+      nextFieldErrors.email = "Email address must not exceed 254 characters.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      nextFieldErrors.email = "Please enter a valid email address.";
+    }
+    if (!formData.password) {
+      nextFieldErrors.password = "Password is required.";
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
       return;
     }
 
     setSubmitting(true);
     try {
       const account = await login({
-        email: formData.email.trim(),
+        email,
         password: formData.password,
       });
       sessionStorage.setItem("recruiterAccountId", String(account.id));
@@ -63,8 +79,8 @@ export default function Login() {
           <div className="bg-indigo-600 text-white p-2 rounded-xl">
             <CalendarDays size={25} />
           </div>
-          <span className="text-2xl font-bold text-slate-900">
-            Slot<span className="text-indigo-600">Book</span>
+          <span className="text-lg text-center font-bold text-slate-900">
+            Smart Scheduling System
           </span>
         </Link>
 
@@ -83,10 +99,10 @@ export default function Login() {
             )}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label htmlFor="login-email" className="block text-sm font-semibold text-slate-700 mb-2">
                 Email Address
               </label>
 
@@ -94,18 +110,25 @@ export default function Login() {
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={19} />
 
                 <input
+                  id="login-email"
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="Enter your email"
+                  required
+                  autoComplete="email"
+                  maxLength={254}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
                   className="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 />
               </div>
+              {fieldErrors.email && <p id="login-email-error" className="mt-1.5 text-xs text-amber-700">{fieldErrors.email}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
+              <label htmlFor="login-password" className="block text-sm font-semibold text-slate-700 mb-2">
                 Password
               </label>
 
@@ -113,11 +136,16 @@ export default function Login() {
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={19} />
 
                 <input
+                  id="login-password"
                   type={showPassword ? "text" : "password"}
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="Enter your password"
+                  required
+                  autoComplete="current-password"
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
                   className="w-full pl-11 pr-12 py-3 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 />
 
@@ -129,10 +157,11 @@ export default function Login() {
                   {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
                 </button>
               </div>
+              {fieldErrors.password && <p id="login-password-error" className="mt-1.5 text-xs text-amber-700">{fieldErrors.password}</p>}
             </div>
 
             {error && (
-              <p className="text-sm text-red-600">{error}</p>
+              <p role="alert" className="text-sm text-red-600">{error}</p>
             )}
 
             <button
@@ -154,7 +183,7 @@ export default function Login() {
         </div>
 
         <p className="text-center text-sm text-slate-400 mt-6">
-          © 2026 SlotBook. All rights reserved.
+          © 2026 Smart Scheduling System. All rights reserved.
         </p>
       </div>
     </div>
